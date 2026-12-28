@@ -323,8 +323,8 @@ class ScriptController {
     @Throws(CloneNotSupportedException::class)
     fun unpack(scriptName: String, scriptToUnpack: Script, destinationSprite: Sprite) {
         val script = scriptToUnpack.clone()
-        copyBroadcastMessages(script.scriptBrick)
-        for (brick in script.brickList) {
+        val flatBrickList = flatBrickListOf(script)
+        for (brick in flatBrickList) {
             if (projectManager.currentProject.isCastProject &&
                 CastManager.unsupportedBricks.contains(brick.javaClass)
             ) {
@@ -335,7 +335,7 @@ class ScriptController {
             unpackUserList(projectManager.currentSprite, scriptName, brick)
             copyBroadcastMessages(brick)
         }
-        unpackUserDataBricks(projectManager.currentSprite, scriptName, script)
+        unpackUserDataBricks(projectManager.currentSprite, scriptName, flatBrickList)
         destinationSprite.scriptList.add(script)
         renamedUserVariables.clear()
         renamedUserLists.clear()
@@ -369,9 +369,13 @@ class ScriptController {
             sprite.userLists
         }
 
-    private fun unpackUserDataBricks(sprite: Sprite, groupName: String, script: Script) {
+    private fun flatBrickListOf(script: Script): List<Brick> {
         val flatBrickList = ArrayList<Brick>()
         script.addToFlatList(flatBrickList)
+        return flatBrickList
+    }
+
+    private fun unpackUserDataBricks(sprite: Sprite, groupName: String, flatBrickList: List<Brick>) {
         val userDataBricks = flatBrickList.filterIsInstance<UserDataBrick>()
         val reservedNames = userDataBricks
             .flatMap { brick -> brick.userDataMap.values.mapNotNull { userData -> userData?.name } }
@@ -565,7 +569,8 @@ class ScriptController {
         destinationSprite: Sprite
     ) {
         val script = scriptToUnpack.clone()
-        for (brick in script.brickList) {
+        val flatBrickList = flatBrickListOf(script)
+        for (brick in flatBrickList) {
             when {
                 projectManager.currentProject.isCastProject && CastManager.unsupportedBricks.contains(
                     brick.javaClass
@@ -604,7 +609,7 @@ class ScriptController {
             unpackUserVariable(destinationSprite, spriteName, brick)
             unpackUserList(destinationSprite, spriteName, brick)
         }
-        unpackUserDataBricks(destinationSprite, spriteName, script)
+        unpackUserDataBricks(destinationSprite, spriteName, flatBrickList)
         destinationSprite.scriptList.add(script)
         renamedUserVariables.clear()
         renamedUserLists.clear()

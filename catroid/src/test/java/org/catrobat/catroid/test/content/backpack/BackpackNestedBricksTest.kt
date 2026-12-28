@@ -22,9 +22,8 @@
  */
 package org.catrobat.catroid.test.content.backpack
 
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.common.Constants.IMAGE_DIRECTORY_NAME
 import org.catrobat.catroid.common.LookData
@@ -46,9 +45,7 @@ import org.catrobat.catroid.formulaeditor.FormulaElement
 import org.catrobat.catroid.formulaeditor.FormulaElement.ElementType
 import org.catrobat.catroid.formulaeditor.UserList
 import org.catrobat.catroid.formulaeditor.UserVariable
-import org.catrobat.catroid.io.ResourceImporter
 import org.catrobat.catroid.io.XstreamSerializer
-import org.catrobat.catroid.test.utils.TestUtils
 import org.catrobat.catroid.ui.controller.BackpackListManager
 import org.catrobat.catroid.ui.recyclerview.controller.ScriptController
 import org.catrobat.catroid.ui.recyclerview.controller.SpriteController
@@ -60,9 +57,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.P])
 class BackpackNestedBricksTest {
     private val projectManager: ProjectManager by inject(ProjectManager::class.java)
     private lateinit var backpackListManager: BackpackListManager
@@ -74,14 +74,14 @@ class BackpackNestedBricksTest {
     @Before
     fun setUp() {
         backpackListManager = BackpackListManager.getInstance()
-        TestUtils.clearBackPack(backpackListManager)
+        BackpackTestStorage.emptyBackpack(backpackListManager)
         createProject()
     }
 
     @After
     fun tearDown() {
-        TestUtils.deleteProjects(PROJECT_NAME)
-        TestUtils.clearBackPack(backpackListManager)
+        BackpackTestStorage.deleteDirectoryOf(project)
+        BackpackTestStorage.emptyBackpack(backpackListManager)
     }
 
     @Test
@@ -177,13 +177,10 @@ class BackpackNestedBricksTest {
 
     private fun addLookTo(sprite: Sprite): LookData {
         XstreamSerializer.getInstance().saveProject(project)
-        val imageFile = ResourceImporter.createImageFileFromResourcesInDirectory(
-            InstrumentationRegistry.getInstrumentation().context.resources,
-            org.catrobat.catroid.test.R.raw.red_image,
-            File(project.defaultScene.directory, IMAGE_DIRECTORY_NAME),
-            "red_image.bmp",
-            1.0
-        )
+        val imageDirectory = File(project.defaultScene.directory, IMAGE_DIRECTORY_NAME)
+        imageDirectory.mkdirs()
+        val imageFile = File(imageDirectory, "look.png")
+        imageFile.writeBytes(LOOK_FILE_CONTENT.toByteArray())
         val look = LookData("look", imageFile)
         sprite.lookList.add(look)
         return look
@@ -239,5 +236,6 @@ class BackpackNestedBricksTest {
         private const val VARIABLE_NAME = "spriteVariable"
         private const val RENAMED_VARIABLE_NAME = "spriteVariable (1)"
         private const val REPEAT_TIMES = 3
+        private const val LOOK_FILE_CONTENT = "the bytes of a look"
     }
 }

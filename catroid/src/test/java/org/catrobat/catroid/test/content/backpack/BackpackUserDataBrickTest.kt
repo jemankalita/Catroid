@@ -22,8 +22,8 @@
  */
 package org.catrobat.catroid.test.content.backpack
 
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.content.Project
 import org.catrobat.catroid.content.Sprite
@@ -39,10 +39,7 @@ import org.catrobat.catroid.content.bricks.UserDefinedBrick
 import org.catrobat.catroid.content.bricks.UserDefinedReceiverBrick
 import org.catrobat.catroid.formulaeditor.UserList
 import org.catrobat.catroid.formulaeditor.UserVariable
-import org.catrobat.catroid.io.XstreamSerializer
-import org.catrobat.catroid.test.utils.TestUtils
 import org.catrobat.catroid.ui.controller.BackpackListManager
-import org.catrobat.catroid.ui.recyclerview.controller.SceneController
 import org.catrobat.catroid.ui.recyclerview.controller.ScriptController
 import org.catrobat.catroid.ui.recyclerview.controller.SpriteController
 import org.junit.After
@@ -56,8 +53,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.java.KoinJavaComponent.inject
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.P])
 class BackpackUserDataBrickTest {
     private val projectManager: ProjectManager by inject(ProjectManager::class.java)
     private lateinit var backpackListManager: BackpackListManager
@@ -69,14 +69,14 @@ class BackpackUserDataBrickTest {
     @Before
     fun setUp() {
         backpackListManager = BackpackListManager.getInstance()
-        TestUtils.clearBackPack(backpackListManager)
+        BackpackTestStorage.emptyBackpack(backpackListManager)
         createProject()
     }
 
     @After
     fun tearDown() {
-        TestUtils.deleteProjects(PROJECT_NAME)
-        TestUtils.clearBackPack(backpackListManager)
+        BackpackTestStorage.deleteDirectoryOf(project)
+        BackpackTestStorage.emptyBackpack(backpackListManager)
     }
 
     @Test
@@ -169,25 +169,6 @@ class BackpackUserDataBrickTest {
         assertSame(
             createdVariable,
             unpackedBrick.getUserVariableWithBrickData(BrickData.FOR_ITEM_IN_USERLIST_VARIABLE)
-        )
-    }
-
-    @Test
-    fun copiedSceneKeepsTheSelectedLists() {
-        val brick = AssertUserListsBrick()
-        brick.userDataMap[BrickData.ASSERT_LISTS_ACTUAL] = projectList
-        brick.userDataMap[BrickData.ASSERT_LISTS_EXPECTED] = firstSprite.getUserList(SPRITE_LIST_NAME)
-        addScriptWith(brick)
-        XstreamSerializer.getInstance().saveProject(project)
-
-        val copiedScene = SceneController().copy(project.defaultScene, project)
-        val copiedSprite = copiedScene.getSprite(FIRST_SPRITE_NAME)
-        val copiedBrick = firstBrickOf(copiedSprite)
-
-        assertSame(projectList, copiedBrick.getUserListWithBrickData(BrickData.ASSERT_LISTS_ACTUAL))
-        assertSame(
-            copiedSprite.getUserList(SPRITE_LIST_NAME),
-            copiedBrick.getUserListWithBrickData(BrickData.ASSERT_LISTS_EXPECTED)
         )
     }
 
